@@ -1,0 +1,65 @@
+import streamlit as st
+import os
+import subprocess
+
+st.set_page_config(page_title="Malware Detection System", layout="wide")
+
+# Title
+st.title("🛡️ AI-Powered Malware Detection")
+
+# Sidebar for Selection
+st.sidebar.header("Select Detection Type")
+option = st.sidebar.radio("Choose an option:", ["PE File Analysis", "URL Analysis"])
+
+# PE File Analysis
+if option == "PE File Analysis":
+    st.subheader("📂 Upload a PE File for Malware Analysis")
+
+    uploaded_file = st.file_uploader("Choose a PE file (.exe)", type=["exe"])
+
+    if uploaded_file:
+        file_path = os.path.join("uploads", uploaded_file.name)
+
+        # Save file
+        os.makedirs("uploads", exist_ok=True)
+        with open(file_path, "wb") as f:
+            f.write(uploaded_file.getbuffer())
+
+        st.success(f"✅ File uploaded successfully: {uploaded_file.name}")
+
+        if st.button("🔍 Analyze File"):
+            with st.spinner("Scanning for malware..."):
+                try:
+                    result = subprocess.run(
+                        ["python", "Extract/PE_main.py", file_path], 
+                        capture_output=True, text=True
+                    )
+                    if result.stdout:
+                        st.code(result.stdout)
+                    if result.stderr:
+                        st.error(f"⚠️ Error: {result.stderr}")
+                except Exception as e:
+                    st.error(f"❌ Error executing script: {str(e)}")
+
+# URL Analysis
+elif option == "URL Analysis":
+    st.subheader("🔗 Enter a URL for Malware Analysis")
+
+    url_input = st.text_input("Enter a URL to check:", "")
+
+    if st.button("🔍 Analyze URL"):
+        if url_input.strip():
+            with st.spinner("Scanning for malware..."):
+                try:
+                    result = subprocess.run(
+                        ["python", "Extract/url_main.py", url_input], 
+                        capture_output=True, text=True
+                    )
+                    if result.stdout:
+                        st.code(result.stdout)
+                    if result.stderr:
+                        st.error(f"⚠️ Error: {result.stderr}")
+                except Exception as e:
+                    st.error(f"❌ Error executing script: {str(e)}")
+        else:
+            st.warning("⚠️ Please enter a valid URL.")
